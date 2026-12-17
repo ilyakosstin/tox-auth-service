@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="235" viewBox="0 0 1200 235" role="img" aria-labelledby="title desc">
+  <title id="title">Auth service</title>
+  <desc id="desc">Browser and OAuth clients call Auth; Auth keeps accounts and sessions in PostgreSQL and sends avatar bytes to FS.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1L11 6L2 11" fill="none" stroke="#88b8ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="235" rx="24" fill="#151a22"/>
+  <g fill="none" stroke="#88b8ff" stroke-width="3" marker-end="url(#arrow)">
+    <path d="M318 118H406"/>
+    <path d="M667 118H728V65H778"/>
+    <path d="M667 118H728V170H778"/>
+  </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, sans-serif" fill="#f7f8fb">
+    <rect x="48" y="62" width="270" height="112" rx="16" fill="#222e40"/>
+    <text x="183" y="113" font-size="46" font-weight="700">Клиенты</text>
+    <text x="183" y="155" fill="#d0def5" font-size="32">OAuth / OIDC</text>
+    <rect x="422" y="62" width="245" height="112" rx="16" fill="#222e40"/>
+    <text x="544" y="113" font-size="46" font-weight="700">Auth</text>
+    <text x="544" y="155" fill="#d0def5" font-size="32">Spring Security</text>
+    <rect x="794" y="27" width="358" height="76" rx="16" fill="#222e40"/>
+    <text x="973" y="79" font-size="46" font-weight="700">PostgreSQL</text>
+    <rect x="794" y="132" width="358" height="76" rx="16" fill="#222e40"/>
+    <text x="973" y="184" font-size="46" font-weight="700">FS</text>
+  </g>
+</svg>
