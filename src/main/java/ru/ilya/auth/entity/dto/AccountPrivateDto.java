@@ -19,6 +19,8 @@ public class AccountPrivateDto {
     public String profileName;
     public String email;
     public Instant createdAt;
-    private UUID avatarFileDirectoryId;
+    private String avatarUrl;
+    private String bio;
+    private boolean emailVerified;
 
 }

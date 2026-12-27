@@ -21,6 +21,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Checkout toxutils
+        uses: actions/checkout@v6
+        with:
+          repository: ilyakosstin/toxutils
+          path: .ci/toxutils
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -45,6 +51,12 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          secrets: |
-            "github_username=${{ github.actor }}"
-            "github_token=${{ secrets.GITHUB_TOKEN }}"
+          build-contexts: |
+            toxutils=.ci/toxutils
+
+      - name: Build and publish auth frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:latest

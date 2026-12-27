@@ -37,6 +37,8 @@ public class AccountInfoController {
         this.accountService = accountService;
     }
 
+    public record ChangeBioDto(@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Size(max = 100) String value) { }
+
     public record ChangeEmailDto(@AccountEmail String value) { }
     public record ChangeUsernameDto(@AccountUsername String value) { }
     public record ChangeProfileNameDto(@AccountProfileName String value) { }
@@ -47,7 +49,8 @@ public class AccountInfoController {
             @RequestBody @Valid ChangeUsernameDto dto
     ) {
         Objects.requireNonNull(user);
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Changing username is not yet allowed");
+        accountService.setUsername(user.getUserId(), dto.value());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/api/account/email")
@@ -55,7 +58,7 @@ public class AccountInfoController {
             ToxUser user,
             @Valid @RequestBody ChangeEmailDto dto
     ) {
-        log.info("Email patching by {} (value={})", accountRepository.getAccount(user).getUsername(), dto.value());
+
         Objects.requireNonNull(user);
         accountService.setEmail(user.getUserId(), dto.value());
         return ResponseEntity.ok().build();
@@ -81,6 +84,20 @@ public class AccountInfoController {
         return AccountMapper.toPrivate(account);
     }
 
+    @PatchMapping("/api/account/bio")
+    public void changeBio(ToxUser user, @Valid @RequestBody ChangeBioDto bio) {
+        Account account = accountRepository.getAccount(user);
+        account.setBio(bio.value());
+        accountRepository.save(account);
+    }
+
+    @GetMapping("/api/account/by-username")
+    public AccountPublicDto findByUsername(@RequestParam String username) {
+        return accountRepository.findAccountByUsername(username)
+                .map(AccountMapper::toPublic)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     @GetMapping("/api/account/{accountId}")
     public AccountPublicDto accessSpecifiedAccount(@PathVariable UUID accountId) {
         return AccountMapper.toPublic(accountRepository.getAccountById(accountId));
@@ -89,6 +106,7 @@ public class AccountInfoController {
     public Map<UUID, AccountPublicDto> populateMultipleAccounts(
             @RequestParam List<UUID> ids
     ) {
+        if (ids.size() > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         Map<UUID, AccountPublicDto> result = new HashMap<>();
 
         for(Account account : accountRepository.findAllById(ids)) {

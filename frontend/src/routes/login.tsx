@@ -20,7 +20,7 @@ function Login() {
     <AuthWindow>
       <form
         method="post"
-        action="http://auth.local.test:9000/spring/login"
+        action="/spring/login"
         className="space-y-4"
       >
         <input type="hidden" name={csrfParameterName} value={csrfToken} />
@@ -31,7 +31,7 @@ function Login() {
             invalid credentials
           </p>
         )}
-        <AuthButton type="submit">Log in</AuthButton>
+        <AuthButton type="submit" disabled={!csrfToken}>Log in</AuthButton>
       </form>
       <div className="pt-2 text-center">
         <Link
@@ -40,6 +40,8 @@ function Login() {
         >
           Create an account
         </Link>
+        <p><Link to="/verify-email" className="underline">Verify email</Link></p>
+        <p><Link to="/reset-password" className="underline">Forgot password?</Link></p>
       </div>
     </AuthWindow>
   )

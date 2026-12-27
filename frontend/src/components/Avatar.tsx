@@ -1,15 +1,15 @@
 import { avatarSrc } from '#/lib/account.ts'
 
 export function Avatar({
-  avatarFileDirectoryId,
+  avatarUrl,
   alt,
   className,
 }: {
-  avatarFileDirectoryId: string | null
+  avatarUrl: string | null
   alt?: string
   className?: string
 }) {
-  if (!avatarFileDirectoryId) {
+  if (!avatarUrl) {
     return (
       <div
         className={`rounded-full bg-gray-200 aspect-square ${className ?? ''}`}
@@ -20,7 +20,7 @@ export function Avatar({
 
   return (
     <img
-      src={avatarSrc(avatarFileDirectoryId)}
+      src={avatarSrc(avatarUrl)}
       alt={alt ?? ''}
       className={`rounded-full object-cover ${className ?? ''}`}
     />

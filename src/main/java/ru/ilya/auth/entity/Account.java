@@ -9,7 +9,6 @@ import org.hibernate.annotations.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -17,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Data
 @Builder
 @AllArgsConstructor
@@ -41,7 +41,6 @@ public class Account {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @JdbcTypeCode(Types.VARCHAR)
     public UUID id;
 
     @Column(length = 64, nullable = false, unique = true)
@@ -59,6 +58,15 @@ public class Account {
     @CreationTimestamp
     public Instant createdAt;
 
-    @Column(nullable = true)
-    public UUID avatarFileDirectoryId;
+    @Builder.Default
+    @Column(columnDefinition = "text", nullable = false)
+    private String bio = "";
+
+    private UUID avatarVersion;
+    private Instant emailVerifiedAt;
+    private String pendingEmail;
+    private String emailTokenHash;
+    private Instant emailTokenExpiresAt;
+    private String resetTokenHash;
+    private Instant resetTokenExpiresAt;
 }

@@ -1,8 +1,57 @@
-version: '3.8'
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: toxauth
+      POSTGRES_USER: toxauth
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres/init_scripts/01-session-init.sql:/docker-entrypoint-initdb.d/01-session-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U toxauth -d toxauth"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   auth:
     build:
       context: .
-      args:
-        - GITHUB_USERNAME=${GITHUB_USERNAME}
-        - GITHUB_TOKEN=${GITHUB_TOKEN}
+      additional_contexts:
+        toxutils: ../toxutils
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SIGNING_PASSWORD: ${SIGNING_PASSWORD:?Set SIGNING_PASSWORD}
+      AUTH_ORIGIN: ${AUTH_ORIGIN:-https://id.coffeetox.local.test}
+      COFFEE_ORIGIN: ${COFFEE_ORIGIN:-https://coffeetox.local.test}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?Set AUTH_CLIENT_SECRET}
+      REQUIRE_VERIFIED_EMAIL: ${REQUIRE_VERIFIED_EMAIL:-false}
+      MAIL_HOST: ${MAIL_HOST:-localhost}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_AUTH: ${MAIL_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+    volumes:
+      - signing:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080'"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:9001:80"
+    depends_on:
+      auth:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  signing:

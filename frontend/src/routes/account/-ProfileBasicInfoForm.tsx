@@ -9,6 +9,7 @@ interface ProfileInfoFormValues {
   username: string
   email: string
   profileName: string
+  bio: string
 }
 
 export default function ProfileBasicInfoForm() {
@@ -30,6 +31,7 @@ export default function ProfileBasicInfoForm() {
         username: account.username,
         email: account.email ?? '',
         profileName: account.profileName ?? '',
+        bio: account.bio ?? '',
       })
     }
   }, [account, reset])
@@ -48,22 +50,21 @@ export default function ProfileBasicInfoForm() {
     setNotice(null)
 
     try {
-      const keys = ['username', 'email', 'profileName'] as const
+      const keys = ['username', 'email', 'profileName', 'bio'] as const
 
       const responses = await Promise.all(
-        keys.map((key) =>
-          data[key] == account[key] ? null : patchAccountField(key, data[key]),
-        ),
+        keys.map((key) => data[key] == account[key] ? null : key),
       )
 
       let savedCount = 0
 
       for (let i = 0; i < keys.length; i++) {
-        const response = responses[i]
-        if (response == null) {
+        const key = responses[i]
+        if (key == null) {
           continue
         }
 
+        const response = await patchAccountField(key, data[key])
         if (!response.ok) {
           const { validationErrors, error: apiError } =
             await parseErrorResponse(response)
@@ -139,6 +140,7 @@ export default function ProfileBasicInfoForm() {
             setValueAs: inputTransform,
           })}
         />
+        <FormField label="About" maxLength={100} {...register('bio')} />
       </div>
 
       {errors.root != null && (

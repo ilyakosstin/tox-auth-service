@@ -16,6 +16,17 @@ public interface    AccountRepository extends JpaRepository<Account, UUID> {
 
     Optional<Account> findAccountById(UUID id);
 
+    Optional<Account> findAccountByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Account> findLockedById(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Account> findAccountByEmailTokenHash(String hash);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Account> findAccountByResetTokenHash(String hash);
+
     default Account getAccountById(UUID id) {
         return findAccountById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("user", "id", id));

@@ -27,10 +27,12 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AccountCredentials credentials;
 
-    public AccountService(AccountRepository accountRepository, PasswordEncoder passwordEncoder) {
+    public AccountService(AccountRepository accountRepository, PasswordEncoder passwordEncoder, AccountCredentials credentials) {
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
+        this.credentials = credentials;
     }
 
     private boolean isFaultyEmail(DataIntegrityViolationException e) {
@@ -41,24 +43,19 @@ public class AccountService {
         return e.getMessage().contains(Account.UNIQUE_USERNAME_CONSTRAINT_NAME);
     }
 
-    public void setEmail(UUID accountId, @AccountEmail String email) {
+    public void setUsername(UUID accountId, @ru.ilya.auth.util.validation.AccountUsername String username) {
         Account account = accountRepository.getAccountById(accountId);
-
-        account.setEmail(email);
-
-        if (email == null) {
-            accountRepository.save(account);
-            return;
-        }
-
+        account.setUsername(username);
         try {
-             accountRepository.saveAndFlush(account);
-        } catch(DataIntegrityViolationException e) {
-            if (isFaultyEmail(e)) {
-                throw new AccountAlreadyExistsException("This email is taken");
-            }
-            throw new RuntimeException("Unknown error", e);
+            accountRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException e) {
+            if (isFaultyUsername(e)) throw new AccountAlreadyExistsException("Username is already in use");
+            throw e;
         }
+    }
+
+    public void setEmail(UUID accountId, @AccountEmail String email) {
+        credentials.changeEmail(accountId, email);
     }
 
     public void setProfileName(UUID accountId, @AccountProfileName String profileName) {
@@ -74,14 +71,15 @@ public class AccountService {
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .profileName(request.getProfileName())
-                .password(passwordEncoder.encode(request.getPassword()))
+                .password(credentials.encode(request.getPassword()))
                 .build();
 
         try {
-            return AccountMapper.toPrivate(accountRepository.saveAndFlush(account));
+            Account created = accountRepository.saveAndFlush(account);
+            credentials.requestInitialVerification(created);
+            return AccountMapper.toPrivate(created);
         } catch(DataIntegrityViolationException e) {
 
-            log.info("DataIntegrityViolation while creating account: {}", e.getLocalizedMessage());
 
             if (isFaultyUsername(e)) {
                 throw new AccountAlreadyExistsException("Username is already in use");

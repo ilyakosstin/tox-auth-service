@@ -1,13 +1,13 @@
-const AUTH_BASE = 'http://auth.local.test:9000'
-const FS_BASE = 'http://fs.local.test:8000'
+const AUTH_BASE = ''
 
 export interface AccountPrivateDto {
   id: string
   username: string
   profileName: string | null
+  bio: string
   email: string | null
   createdAt: string
-  avatarFileDirectoryId: string | null
+  avatarUrl: string | null
 }
 
 export class ApiError extends Error {
@@ -76,8 +76,8 @@ export async function uploadAvatar(file: File): Promise<void> {
   }
 }
 
-export function avatarSrc(avatarFileDirectoryId: string): string {
-  return `${FS_BASE}/file/${avatarFileDirectoryId}/last?type=image`
+export function avatarSrc(avatarUrl: string): string {
+  return avatarUrl
 }
 
 export async function patchAccountField(fieldName: string, value: any) {
@@ -141,4 +141,23 @@ export async function parseErrorResponse(
   } catch {
     return { validationErrors: null, error: null }
   }
+}
+
+export async function postCredentials(path: string, body: Record<string, string>) {
+  const { token } = await fetchCsrfToken()
+  const response = await fetch('/api/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const { error } = await parseErrorResponse(response)
+    throw new Error(error?.message || 'Could not complete the request.')
+  }
+}
+
+export function linkToken() {
+  const token = new URLSearchParams(location.hash.slice(1)).get('token')
+  if (token) history.replaceState(null, '', location.pathname + location.search)
+  return token
 }

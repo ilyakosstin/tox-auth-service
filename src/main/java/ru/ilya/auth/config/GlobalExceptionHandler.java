@@ -43,10 +43,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(ResponseStatusException ex) {
-        log.error("Response status exception occurred: {}", ex.getLocalizedMessage());
-
-        ex.printStackTrace();
-
         ErrorResponse error = new ErrorResponse(
                 ex.getStatusCode().value(),
                 "TRANSPARENT_ERROR",
@@ -55,11 +51,20 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, ex.getStatusCode());
     }
 
+    @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> constraintViolation(jakarta.validation.ConstraintViolationException ex) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(400, "VALIDATION_ERROR", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ru.ilya.auth.exceptions.AccountAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> accountConflict(ru.ilya.auth.exceptions.AccountAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(409, "ACCOUNT_CONFLICT", ex.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex) {
-        log.error("Internal error occurred: {}", ex.getLocalizedMessage());
-
-        ex.printStackTrace();
+        log.error("Internal request error", ex);
 
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),

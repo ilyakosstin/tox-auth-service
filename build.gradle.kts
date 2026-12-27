@@ -14,23 +14,6 @@ java {
 }
 
 repositories {
-	// maven {
-	// 	url = "${project.property("nexusUrl")}/maven-releases/"
-	// 	isAllowInsecureProtocol = true
-	// 	credentials {
-	// 		username = project.property("nexusUsername").toString()
-	// 		password = project.property("nexusPassword").toString()
-	// 	}
-	// }
-	// maven {
-	// 	url = "${project.property("nexusUrl")}/maven-snapshots/"
-	// 	isAllowInsecureProtocol = true
-	// 	credentials {
-	// 		username = project.property("nexusUsername").toString()
-	// 		password = project.property("nexusPassword").toString()
-	// 	}
-	// }
-
 	maven {
 		name = "GitHubPackages"
 		url = uri("https://maven.pkg.github.com/ilyakosstin/toxutils")
@@ -40,7 +23,6 @@ repositories {
 		}
 	}
 
-//	mavenLocal()
 	mavenCentral()
 }
 
@@ -51,13 +33,12 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
 	implementation("org.springframework.boot:spring-boot-starter-security-oauth2-authorization-server")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
-	implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.session:spring-session-jdbc")
 	implementation("org.springframework.session:spring-session-core")
 	implementation("org.springframework.boot:spring-boot-starter-mail")
 
-	implementation("ru.coffeetox:toxutils:1.3")
+	implementation("ru.coffeetox:toxutils:1.4")
 
 	compileOnly("org.projectlombok:lombok")
 	runtimeOnly("org.postgresql:postgresql")

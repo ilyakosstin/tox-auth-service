@@ -1,6 +1,6 @@
 import coffeeBeans from '#/assets/coffee-beans.png'
 
-export function Branding({ size = 'md', text = 'Tox.ID' }: { size?: 'sm' | 'md' | 'lg', text: string }) {
+export function Branding({ size = 'md', text = 'Tox.ID' }: { size?: 'sm' | 'md' | 'lg', text?: string }) {
   const iconClass =
     size === 'lg' ? 'h-14 w-14' : size === 'sm' ? 'h-7 w-7' : 'h-10 w-10'
   const textClass =

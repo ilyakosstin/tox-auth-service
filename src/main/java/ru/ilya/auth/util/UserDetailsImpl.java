@@ -12,14 +12,21 @@ import java.util.List;
 import java.util.UUID;
 
 @Getter
-public class UserDetailsImpl implements UserDetails {
+public class UserDetailsImpl implements UserDetails, org.springframework.security.core.CredentialsContainer, java.io.Serializable {
 
     private final UUID userId;
-    private final String password;
+    private String password;
+    private final boolean enabled;
 
-    public UserDetailsImpl(UUID usedId, String password) {
+    public UserDetailsImpl(UUID usedId, String password, boolean enabled) {
         this.userId = usedId;
         this.password = password;
+        this.enabled = enabled;
+    }
+
+    @Override
+    public void eraseCredentials() {
+        password = null;
     }
 
     @Override

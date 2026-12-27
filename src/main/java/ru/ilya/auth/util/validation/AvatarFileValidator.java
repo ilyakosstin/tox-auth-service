@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
+import javax.imageio.stream.ImageInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -56,21 +56,27 @@ public class AvatarFileValidator implements ConstraintValidator<AvatarFile, Mult
             );
         }
 
-        try(InputStream inputStream = value.getInputStream()) {
-            BufferedImage image = ImageIO.read(inputStream);
-
-            if (image.getHeight() != image.getWidth()) {
-                return packContextWithCustomViolation(
-                        context,
-                        "Image must have 1:1 aspect ratio"
-                );
-            }
-
-            if (image.getHeight() < minSide || image.getHeight() > maxSide) {
-                return packContextWithCustomViolation(
-                        context,
-                        "Image side must be between " + minSide + "px and " + maxSide + "px"
-                );
+        try (InputStream input = value.getInputStream();
+             ImageInputStream image = ImageIO.createImageInputStream(input)) {
+            if (image == null) return false;
+            var readers = ImageIO.getImageReaders(image);
+            if (!readers.hasNext()) return false;
+            var reader = readers.next();
+            try {
+                String format = reader.getFormatName();
+                if (!format.equalsIgnoreCase("png") && !format.equalsIgnoreCase("jpeg")) return false;
+                reader.setInput(image, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width != height) {
+                    return packContextWithCustomViolation(context, "Image must have 1:1 aspect ratio");
+                }
+                if (height < minSide || height > maxSide) {
+                    return packContextWithCustomViolation(
+                            context, "Image side must be between " + minSide + "px and " + maxSide + "px");
+                }
+            } finally {
+                reader.dispose();
             }
         } catch(IOException e) {
             return false;

@@ -1,34 +1,22 @@
-# tox-auth-service
+# tox-auth
 
-Сервис аккаунтов и входа для [distributedAuthTest](https://github.com/ilyakosstin/distributedAuthTest). Он ведёт профили и браузерные сессии, выдаёт OAuth 2.0 / OpenID Connect токены и передаёт аватары файловому сервису.
+Tox.ID управляет аккаунтами экосистемы и выдаёт токены OAuth 2.0 / OpenID Connect. Spring Boot работает с PostgreSQL. React-интерфейс собран из исходников в [frontend](frontend). Клиент и сервер запускаются одним [Docker Compose](docker-compose.yml).
 
-![Клиент обращается к Auth, который хранит аккаунты и сессии в PostgreSQL, а аватары передаёт FS](assets/readme/architecture.svg)
+- `/login` и `/register` открывают формы входа и регистрации.
+- `/account/settings` позволяет менять логин, имя, описание, почту и аватар.
+- `GET /api/account` возвращает общие и личные поля владельца. Пакетное чтение и поиск требуют access token с разрешением `account.read` или `account.lookup`.
+- `POST /api/avatar` обновляет изображение в PostgreSQL. `GET /api/account/{uuid}/avatar` отдаёт байты аватара с `ETag` и поддерживает `304 Not Modified`.
+- Клиент `coffeetox-web` использует Authorization Code + PKCE. `coffeetox-backend` использует Client Credentials для поиска аккаунтов.
+- Подтверждение почты, её смена и восстановление пароля используют одноразовые ссылки. Сессии входа и аватары сохраняются в PostgreSQL, ключ подписи JWT находится в отдельном Docker-томе.
 
-## Что можно сделать
+## Импорт аккаунтов CoffeeTox
 
-- Зарегистрироваться, войти и открыть настройки аккаунта через [веб-интерфейс](https://github.com/ilyakosstin/tox-auth-service/tree/client).
-- Получить текущий профиль, изменить email или отображаемое имя, загрузить аватар.
-- Запросить публичный профиль по UUID или получить несколько профилей одним запросом.
-- Использовать Auth как OAuth 2.0 / OIDC-провайдера для клиентов файлов и постов.
+Инициализация PostgreSQL на общем стенде TOX загружает профили и аватары из подготовленного SQL в `migration/migrated_data/tox-auth/` рабочей папки. UUID профиля связывает его с числовым ID CoffeeTox в SQLite. Импортированные bcrypt-хеши поддерживаются при входе. Для записей без пригодного хеша вход закрыт. Отсутствующие в исходном снимке адрес почты и дата регистрации могут оставаться пустыми.
 
-## Архитектура
+## Запуск
 
-Сервер на Java 21 и Spring Boot разделяет обработку OAuth 2.0 / OIDC и работу приложения с формой входа, CSRF и сессией в двух цепочках Spring Security. `AccountService` управляет аккаунтами через JPA, а Spring Session JDBC хранит сессии в PostgreSQL. Отдельная ветка `client` содержит React-интерфейс на TanStack с формами регистрации и входа, настройками профиля и обрезкой аватара.
+Рядом с этим репозиторием нужен checkout [toxutils](https://github.com/ilyakosstin/toxutils) версии 1.4. Compose передаёт его в Docker-сборку, обычная Gradle-сборка подключает его как composite build.
 
-[Загрузка аватара](src/main/java/ru/ilya/auth/controller/AvatarUploadController.java) отправляет multipart-файл в FS через служебный OAuth-клиент. Auth хранит UUID каталога аватара в аккаунте, FS хранит файл и отдаёт его браузеру. Публичный контракт профиля берётся из [toxutils](https://github.com/ilyakosstin/toxutils).
+Скопируйте [.env.example](.env.example) в `.env`, заполните значения и выполните `docker compose up --build -d`. Spring доступен через общий frontend-прокси на `127.0.0.1:9001`. Для локального TLS и запуска вместе с соцсетью см. `../dev-proxy/README.md`.
 
-| Маршрут | Назначение |
-| --- | --- |
-| `GET /api/csrf` | Получить токен CSRF для запросов интерфейса |
-| `POST /api/register`, `POST /spring/login`, `POST /logout` | Регистрация, вход и завершение сессии |
-| `GET /api/account` | Текущий профиль |
-| `PATCH /api/account/email`, `PATCH /api/account/profileName` | Изменение email и отображаемого имени |
-| `GET /api/account/{accountId}`, `GET /api/account/populate` | Публичный профиль и пакетная выборка по `ids` |
-| `POST /api/avatar` | Загрузка аватара |
-| `/oauth2/authorize`, `/oauth2/token`, `/oauth2/jwks`, `/userinfo` | Авторизация, выпуск токенов, ключи и данные пользователя |
-
-## Локальный запуск
-
-Из ветки `server` выполните `bash gradlew bootRun` с JDK 21. Для загрузки `ru.coffeetox:toxutils:1.3` задайте `GITHUB_USERNAME` и `GITHUB_TOKEN` с доступом на чтение пакета GitHub Packages. Подготовьте PostgreSQL, примените [SQL для сессий](postgres/init_scripts/01-session-init.sql) к базе Auth и задайте `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. Конфигурация почты использует `MAIL_USERNAME` и `MAIL_PASSWORD`.
-
-В отдельной копии ветки `client` выполните `npm ci` и `npm run dev`. Форма входа ожидается на `http://localhost:4004/login`, issuer — на `http://auth.local.test:9000`. Для аватаров нужен FS. Сверьте его URL и административные маршруты с [настройкой Auth](src/main/java/ru/ilya/auth/config/RestClientConfiguration.java). В текущем серверном коде Auth добавляет префикс `/admin`, а FS в основном репозитории объявляет эти маршруты без префикса.
+В production задайте публичные `AUTH_ORIGIN`, `COFFEE_ORIGIN`, SMTP и `REQUIRE_VERIFIED_EMAIL=true`. Храните volume с ключом подписи вместе с резервными копиями конфигурации и базы данных.

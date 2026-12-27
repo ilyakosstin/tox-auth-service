@@ -1,7 +1,4 @@
-export $(cat .env | xargs) && \
-docker build \
-  -t auth-service \
-  --secret id=github_username,env=GITHUB_USERNAME \
-  --secret id=github_token,env=GITHUB_TOKEN \
-  --progress=plain \
-  .
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec docker compose build "$@"

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { Avatar } from '#/components/Avatar.tsx'
 import { useCurrentAccount } from '#/hooks/useCurrentAccount.ts'
-import ProfileBasicInfoForm from '#/routes/account/ProfileBasicInfoForm.tsx'
+import ProfileBasicInfoForm from '#/routes/account/-ProfileBasicInfoForm.tsx'
 
 export const Route = createFileRoute('/account/')({ component: AccountView })
 
@@ -21,7 +21,7 @@ function AccountView() {
         <h2>Profile information</h2>
         <ProfileBasicInfoForm />
       </div>
-      <Avatar avatarFileDirectoryId={account.avatarFileDirectoryId} />
+      <Avatar avatarUrl={account.avatarUrl} />
     </div>
   )
 
